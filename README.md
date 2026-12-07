@@ -2,6 +2,8 @@
 
 This is a step-by-step guide on how to become a DevOps engineer, with links to relevant learning resources.
 
+> **About this fork:** this is [Mojojo4Ever](https://github.com/Mojojo4Ever)'s copy of [milanm/DevOps-Roadmap](https://github.com/milanm/DevOps-Roadmap). It adds a full security track, [13. Learn DevSecOps & Security](#13-learn-devsecops--security), which expands the original "Bonus: DevSecOps" section, and a Security row in the [Tools](#tools) list. Everything else is the original authors' work, used under the Apache 2.0 license.
+
 If you want to learn more about DevOps, be sure to subscribe to **[my newsletter](https://newsletter.techworld-with-milan.com/)**. 
 
 <a href="https://trendshift.io/repositories/8625" target="_blank"><img src="https://trendshift.io/api/badge/repositories/8625" alt="milanm%2FDevOps-Roadmap | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
@@ -57,7 +59,14 @@ Download [PDF version](DevOps%20Roadmap.pdf).
   - [10. Learn Monitoring & Observability](#10-learn-monitoring--observability)
   - [11. Learn one Cloud provider](#11-learn-one-cloud-provider)
   - [12. Learn Software Engineering Practices](#12-learn-software-engineering-practices)
-  - [Bonus: Learn DevSecOps Fundamentals](#bonus-learn-devsecops-fundamentals)
+  - [13. Learn DevSecOps & Security](#13-learn-devsecops--security)
+    - [13.1 Security in the pipeline](#131-security-in-the-pipeline)
+    - [13.2 Secure containers and infrastructure as code](#132-secure-containers-and-infrastructure-as-code)
+    - [13.3 Secure Kubernetes](#133-secure-kubernetes)
+    - [13.4 Cloud security](#134-cloud-security)
+    - [13.5 Secrets management](#135-secrets-management)
+    - [13.6 Software supply chain](#136-software-supply-chain)
+    - [13.7 Think like an attacker](#137-think-like-an-attacker)
 - [Additional resources](#additional-resources)
   - [Tools](#tools)
   - [Books](#books)
@@ -358,23 +367,107 @@ Here you need to know what is **Scrum**, all phases of **SDLC**, how **automatio
 - [GitLab - Beginner's Guide to DevOps](https://page.gitlab.com/resources-ebook-beginners-guide-devops.html) <sup>FREE</sup>
 - [Common SDLC Models](https://www.scaler.com/blog/software-development-life-cycle/#common-sdlc-models) <sup>FREE</sup>
 
-### Bonus: Learn DevSecOps Fundamentals
+### 13. Learn DevSecOps & Security
 
-Security must be integrated throughout the DevOps lifecycle rather than added as an afterthought.
+Security must be integrated throughout the DevOps lifecycle rather than added as an afterthought. In DevSecOps, every stage of the pipeline checks something, automatically, so problems are found while they are still cheap to fix ("shift left"). Production keeps being watched as well ("shield right").
 
-Here you will need to learn how to integrate security into the DevOps pipeline, and how to automate security testing (SAST and DAST).
+Here you need to learn how to build security checks into each stage, how to manage secrets, how to harden containers, Kubernetes and the cloud, and how attackers think.
 
-Also, you need to know how to manage secrets and credentials, and how to set up security policies.
+**Where the checks go:**
 
-**Resources:**
+| Stage | What to check | Example tools |
+|---|---|---|
+| Commit | No secrets in code; checks run before each commit | gitleaks, TruffleHog, pre-commit |
+| Build | Bugs in your own code (SAST); vulnerable dependencies (SCA) | Semgrep, CodeQL, Dependabot, OWASP Dependency-Check |
+| Package | Vulnerable or misconfigured images; a list of what is inside (SBOM); a signature | Trivy, Grype, Hadolint, Syft, Cosign |
+| Provision | Insecure infrastructure-as-code (open security groups, public buckets, no encryption) | Checkov, KICS, Trivy |
+| Deploy | Only allowed workloads get into the cluster | Kyverno, OPA Gatekeeper, Pod Security Standards |
+| Test | The running app attacked from outside (DAST) | OWASP ZAP |
+| Run | Suspicious behaviour, audit trails, cloud misconfiguration | Falco, CloudTrail, GuardDuty, Prowler |
+
+**General resources:**
 
 - [OWASP DevSecOps Guideline](https://owasp.org/www-project-devsecops-guideline/) <sup>FREE</sup>
-- [Supply Chain Levels for Software Artifacts (SLSA)](https://slsa.dev/) <sup>FREE</sup>
-- [HashiCorp Vault Documentation](https://developer.hashicorp.com/vault/docs) <sup>FREE</sup>
-- [Trivy Documentation](https://trivy.dev/latest/) <sup>FREE</sup>
-- [Falco Runtime Security](https://falco.org/docs/) <sup>FREE</sup>
+- [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) <sup>FREE</sup>
 - [DevSecOps: A leader's guide](https://www.devsecops.org/) <sup>FREE</sup>
-- [Container Security](https://www.oreilly.com/library/view/container-security/9781492056690/) book
+- [Container Security](https://www.oreilly.com/library/view/container-security/9781492056690/) <sup>Book</sup>
+
+#### 13.1 Security in the pipeline
+
+Make the pipeline fail when it finds a leaked secret, a serious vulnerability in your code, or a dependency with a known exploit. Start with secret scanning and dependency updates; they catch the most with the least effort.
+
+- [gitleaks](https://github.com/gitleaks/gitleaks): find secrets in Git history and in pre-commit hooks <sup>FREE</sup>
+- [TruffleHog](https://github.com/trufflesecurity/trufflehog): find and verify leaked credentials <sup>FREE</sup>
+- [pre-commit](https://pre-commit.com/): run checks before every commit <sup>FREE</sup>
+- [Semgrep documentation](https://semgrep.dev/docs/): static analysis (SAST) with readable rules <sup>FREE</sup>
+- [CodeQL documentation](https://codeql.github.com/docs/): GitHub's code scanning <sup>FREE</sup>
+- [Dependabot](https://docs.github.com/en/code-security/dependabot): automatic dependency updates and alerts <sup>FREE</sup>
+- [OWASP Dependency-Check](https://owasp.org/www-project-dependency-check/): software composition analysis (SCA) <sup>FREE</sup>
+- [OWASP ZAP](https://www.zaproxy.org/docs/): dynamic testing (DAST) of running web apps <sup>FREE</sup>
+
+#### 13.2 Secure containers and infrastructure as code
+
+Scan images and infrastructure code the same way you scan application code. Use small base images, run as a non-root user, and pin versions.
+
+- [Trivy documentation](https://trivy.dev/docs/latest/): scans images, file systems, IaC and Kubernetes <sup>FREE</sup>
+- [Grype](https://github.com/anchore/grype): vulnerability scanner for images <sup>FREE</sup>
+- [Hadolint](https://github.com/hadolint/hadolint): Dockerfile linter <sup>FREE</sup>
+- [Docker security best practices](https://docs.docker.com/build/building/best-practices/) <sup>FREE</sup>
+- [Checkov](https://www.checkov.io/): policy checks for Terraform, CloudFormation, Kubernetes and Helm <sup>FREE</sup>
+- [KICS](https://kics.io/): security checks for infrastructure as code <sup>FREE</sup>
+
+#### 13.3 Secure Kubernetes
+
+Learn RBAC with least privilege, Pod Security Standards, NetworkPolicies (deny by default), admission policies, and runtime detection. Check clusters against the CIS Kubernetes Benchmark.
+
+- [Kubernetes security overview](https://kubernetes.io/docs/concepts/security/) <sup>FREE</sup>
+- [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/) <sup>FREE</sup>
+- [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) <sup>FREE</sup>
+- [Kyverno](https://kyverno.io/docs/): policies as Kubernetes resources <sup>FREE</sup>
+- [OPA Gatekeeper](https://open-policy-agent.github.io/gatekeeper/website/docs/): policies with Rego <sup>FREE</sup>
+- [kube-bench](https://github.com/aquasecurity/kube-bench): check a cluster against the CIS Kubernetes Benchmark <sup>FREE</sup>
+- [Falco runtime security](https://falco.org/docs/): detect suspicious behaviour in running containers <sup>FREE</sup>
+
+#### 13.4 Cloud security
+
+Most cloud breaches come from misconfiguration and over-broad permissions, not from exotic attacks. Learn identity and access management (IAM) with least privilege, logging everything, encryption, and continuous checks against benchmarks.
+
+- [AWS IAM security best practices](https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html) <sup>FREE</sup>
+- [AWS Well-Architected: Security Pillar](https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html) <sup>FREE</sup>
+- [Amazon GuardDuty](https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html): threat detection <sup>FREE docs</sup>
+- [CIS Benchmarks](https://www.cisecurity.org/cis-benchmarks): hardening baselines for clouds, operating systems and Kubernetes <sup>FREE</sup>
+- [Prowler](https://github.com/prowler-cloud/prowler): security assessment for AWS, Azure, GCP and Kubernetes <sup>FREE</sup>
+
+#### 13.5 Secrets management
+
+Secrets do not belong in code, images or plain environment files. Keep them in a secrets manager, give each workload only the secrets it needs, and rotate them.
+
+- [HashiCorp Vault documentation](https://developer.hashicorp.com/vault/docs) <sup>FREE</sup>
+- [AWS Secrets Manager](https://docs.aws.amazon.com/secretsmanager/latest/userguide/intro.html) <sup>FREE docs</sup>
+- [SOPS](https://github.com/getsops/sops): encrypted secrets in Git <sup>FREE</sup>
+- [External Secrets Operator](https://external-secrets.io/): sync secrets from a manager into Kubernetes <sup>FREE</sup>
+
+#### 13.6 Software supply chain
+
+Know what goes into your software and prove where it came from: produce an SBOM, sign build outputs, and check the projects you depend on.
+
+- [Supply-chain Levels for Software Artifacts (SLSA)](https://slsa.dev/) <sup>FREE</sup>
+- [Sigstore documentation](https://docs.sigstore.dev/): sign and verify artifacts with Cosign <sup>FREE</sup>
+- [Syft](https://github.com/anchore/syft): generate SBOMs from images and file systems <sup>FREE</sup>
+- [OpenSSF Scorecard](https://github.com/ossf/scorecard): security health checks for open-source projects <sup>FREE</sup>
+
+#### 13.7 Think like an attacker
+
+Defences make more sense once you have attacked something yourself, legally and in practice labs. Learn the most common web vulnerabilities, then practise in labs built for it.
+
+- [OWASP Top 10](https://owasp.org/www-project-top-ten/) <sup>FREE</sup>
+- [PortSwigger Web Security Academy](https://portswigger.net/web-security) <sup>FREE</sup>
+- [OverTheWire wargames](https://overthewire.org/wargames/): Linux and security basics as games <sup>FREE</sup>
+- [TryHackMe](https://tryhackme.com/): guided hacking labs <sup>FREE and PAID</sup>
+- [Hack The Box](https://www.hackthebox.com/): hands-on labs <sup>FREE and PAID</sup>
+- [Certified Ethical Hacker (CEH)](https://www.eccouncil.org/train-certify/certified-ethical-hacker-ceh/) <sup>Certification</sup>
+
+> Only test systems you own or have written permission to test.
 
 
 ## Additional resources
@@ -389,6 +482,7 @@ Also, you need to know how to manage secrets and credentials, and how to set up 
 - **Configuration Management**: [Terraform](https://www.terraform.io/), [Ansible](https://www.ansible.com/), [Puppet](https://www.puppet.com/), [Chef](https://www.chef.io/).
 - **Container orchestration**: [Docker](https://www.docker.com/), [Kubernetes](https://kubernetes.io/), [Red Hat OpenShift](https://www.redhat.com/en/technologies/cloud-computing/openshift).
 - **Monitoring**: [Prometheus](https://prometheus.io/), [Grafana](https://grafana.com/), [Splunk](https://www.splunk.com/), [Dynatrace](https://www.dynatrace.com/), [Kibana](https://www.elastic.co/kibana/).
+- **Security**: [Trivy](https://trivy.dev/), [Semgrep](https://semgrep.dev/), [gitleaks](https://github.com/gitleaks/gitleaks), [Checkov](https://www.checkov.io/), [OWASP ZAP](https://www.zaproxy.org/), [Vault](https://developer.hashicorp.com/vault), [Falco](https://falco.org/), [Kyverno](https://kyverno.io/), [Prowler](https://github.com/prowler-cloud/prowler).
 
 ![DevOps roadmap](devops%20tools.png)
 
